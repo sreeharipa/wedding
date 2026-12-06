@@ -13,7 +13,7 @@ window.WEDDING = {
     families: "photos/7.jpg",
     hometowns: "photos/3.jpg",
     apart: "photos/4.jpg",
-    celebrations: "photos/10.jpg",
+    celebrations: "photos/6.jpg",
     date: "photos/9.jpg"
   },
 
@@ -112,7 +112,7 @@ window.WEDDING = {
 
   // Photo URLs or paths like "photos/1.jpg" (leave [] to show decorative frames)
   gallery: [
-    "photos/9.jpg", "photos/6.jpg", "photos/10.jpg", "photos/3.jpg",
+    "photos/9.jpg", "photos/6.jpg", "photos/3.jpg",
     "photos/5.jpg", "photos/11.jpg", "photos/4.jpg", "photos/7.jpg",
     "photos/1.jpg", "photos/8.jpg"
   ],
