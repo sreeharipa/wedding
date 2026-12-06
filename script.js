@@ -169,7 +169,68 @@
   /* ---------- Gallery ---------- */
   const grid = $("#galleryGrid");
   if (W.gallery && W.gallery.length) {
-    grid.innerHTML = W.gallery.map((src, i) => `<figure class="reveal" style="transition-delay:${(i % 3) * 120}ms"><img src="${src}" loading="lazy" alt="${couple}"/></figure>`).join("");
+    // Masonry with level column bottoms: photos are placed into columns so the tallest column is as short as possible.
+    const figs = W.gallery.map((src, i) => {
+      const f = document.createElement("figure");
+      f.className = "reveal";
+      f.innerHTML = `<img src="${src}" loading="lazy" alt="${couple}"/>`;
+      return f;
+    });
+    const ratio = W.gallery.map(() => 1.5);
+    const place = () => {
+      const n = figs.length;
+      const cols = grid.clientWidth >= 760 ? 3 : grid.clientWidth >= 480 ? 2 : 1;
+      const gap = 0.04; // the space under each photo, relative to column width
+      let best = null;
+      if (cols > 1 && Math.pow(cols, n) <= 600000) {
+        // Try every split (each column keeps the configured order); prefer the most level one, then the one closest to the configured order.
+        const a = new Array(n).fill(0);
+        const h = new Array(cols).fill(0);
+        let bestMax = Infinity, bestDev = Infinity;
+        const go = (i, dev) => {
+          if (i === n) {
+            const m = Math.max(...h);
+            if (m < bestMax - 1e-6 || (Math.abs(m - bestMax) < 1e-6 && dev < bestDev)) { bestMax = m; bestDev = dev; best = a.slice(); }
+            return;
+          }
+          for (let c = 0; c < cols; c++) {
+            h[c] += ratio[i] + gap; a[i] = c;
+            if (Math.max(...h) <= bestMax + 1e-6) go(i + 1, dev + Math.abs(c - (i % cols)));
+            h[c] -= ratio[i] + gap;
+          }
+        };
+        go(0, 0);
+      }
+      if (!best) { // many photos: shortest column next
+        const h = new Array(cols).fill(0);
+        best = ratio.map((r) => { const c = h.indexOf(Math.min(...h)); h[c] += r + gap; return c; });
+      }
+      grid.innerHTML = "";
+      const colEls = Array.from({ length: cols }, (_, c) => {
+        const d = document.createElement("div");
+        d.className = "gcol";
+        grid.appendChild(d);
+        return d;
+      });
+      figs.forEach((f, i) => {
+        f.style.transitionDelay = `${best[i] * 120}ms`;
+        f.style.aspectRatio = `1 / ${ratio[i]}`;
+        colEls[best[i]].appendChild(f);
+      });
+    };
+    place();
+    let left = W.gallery.length;
+    W.gallery.forEach((src, i) => {
+      const im = new Image();
+      im.onload = () => { ratio[i] = im.naturalHeight / im.naturalWidth || 1.5; if (--left === 0) place(); };
+      im.onerror = () => { if (--left === 0) place(); };
+      im.src = src;
+    });
+    let lastCols = 0;
+    new ResizeObserver(() => {
+      const c = grid.clientWidth >= 760 ? 3 : grid.clientWidth >= 480 ? 2 : 1;
+      if (c !== lastCols) { lastCols = c; place(); }
+    }).observe(grid);
     const lb = $("#lightbox");
     grid.addEventListener("click", (e) => {
       const img = e.target.closest("img");
